@@ -78,15 +78,39 @@ describe('MCP server end to end against FalkorDB', () => {
 
   afterAll(async () => {
     if (!client) return;
+    const errors: unknown[] = [];
+    const deleteGraph = async (graphName: string) => {
+      const result = await callTool('delete_graph', { graphName, confirmDelete: true });
+      if (result.isError) throw new Error(`cleanup of ${graphName} failed: ${result.content[0]?.text}`);
+    };
     try {
-      // Scratch graphs left behind by a failed test; errors for already-deleted ones are ignored.
-      for (const graphName of extraGraphs) {
-        await callTool('delete_graph', { graphName, confirmDelete: true }).catch(() => undefined);
+      // Scratch graphs a test may have left behind; ones it already deleted are skipped.
+      if (extraGraphs.size > 0) {
+        try {
+          const listed = await callTool('list_graphs');
+          if (listed.isError) throw new Error(`list_graphs failed during cleanup: ${listed.content[0]?.text}`);
+          const present = new Set(listed.content[0].text.split('\n'));
+          for (const graphName of extraGraphs) {
+            if (!present.has(graphName)) continue;
+            try {
+              await deleteGraph(graphName);
+            } catch (error) {
+              errors.push(error);
+            }
+          }
+        } catch (error) {
+          errors.push(error);
+        }
       }
-      await callTool('delete_graph', { graphName: GRAPH, confirmDelete: true });
+      try {
+        await deleteGraph(GRAPH);
+      } catch (error) {
+        errors.push(error);
+      }
     } finally {
       await client.close();
     }
+    if (errors.length > 0) throw new AggregateError(errors, 'integration test cleanup failed');
   });
 
   it('advertises every tool', async () => {
