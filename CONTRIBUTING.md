@@ -90,13 +90,18 @@ npm run test:watch
 
 # Run tests with coverage
 npm run test:coverage
+
+# Run end-to-end integration tests against a real FalkorDB
+docker run -p 6379:6379 -d falkordb/falkordb:edge
+npm run test:integration
 ```
 
 ### Writing Tests
 
 - Tests should be placed alongside source files with `.test.ts` extension
 - Use Jest for testing framework
-- Mock external dependencies (e.g., FalkorDB)
+- Mock external dependencies (e.g., FalkorDB) in unit tests
+- End-to-end tests against a real FalkorDB go in `src/integration/` as `*.integration.test.ts`
 - Aim for high test coverage
 
 ### Test Structure
