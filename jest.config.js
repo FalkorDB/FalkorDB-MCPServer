@@ -22,7 +22,9 @@ export default {
       '!src/**/*.d.ts',
       '!src/**/*.test.ts',
       '!src/**/*.spec.ts',
+      '!src/integration/**',
     ],
     coverageDirectory: 'coverage',
-    testPathIgnorePatterns: ['/node_modules/', '/dist/']
+    // Integration tests need a real FalkorDB; they run via `npm run test:integration`.
+    testPathIgnorePatterns: ['/node_modules/', '/dist/', '\\.integration\\.test\\.ts$']
   };

@@ -16,20 +16,18 @@ npm start            # run the built application from dist/index.js
 ```
 
 ## Testing
-Tests require a running FalkorDB instance on `localhost:6379`:
-```bash
-docker run -p 6379:6379 -d falkordb/falkordb:edge
-```
-Run all tests:
+Unit tests mock the `falkordb` client and need no database:
 ```bash
 npm test
+npm run test:coverage   # with coverage
 ```
-Run with coverage:
+Integration tests (`*.integration.test.ts`, under `src/integration/`) build the server, spawn `dist/index.js` over stdio with the MCP SDK client, and exercise every tool against a real FalkorDB (`FALKORDB_HOST`/`FALKORDB_PORT`, default `localhost:6379`):
 ```bash
-npm run test:coverage
+docker run -p 6379:6379 -d falkordb/falkordb:edge
+npm run test:integration
 ```
-- **Framework**: Jest with ts-jest preset
-- **Test files**: Located alongside source files with `.test.ts` extension
+- **Framework**: Jest with ts-jest preset (`jest.config.js` for unit, `jest.integration.config.js` for integration)
+- **Test files**: Located alongside source files with `.test.ts` extension; `npm test` ignores `*.integration.test.ts`
 
 ## Pre-commit Checks
 Always run these checks before every commit:
@@ -37,6 +35,7 @@ Always run these checks before every commit:
 npm run lint         # ESLint on TypeScript files
 npm run build        # ensure TypeScript compiles without errors
 npm test             # ensure all tests pass
+npm run test:integration  # end-to-end suite (needs a running FalkorDB)
 ```
 
 ## Code Style
@@ -121,7 +120,9 @@ Add to `claude_desktop_config.json`:
 ```
 
 ## CI/CD
-- Tests run against a `falkordb/falkordb:edge` Docker service
+- `node.yml` runs lint, unit tests, build and the integration suite against a `falkordb/falkordb` service container
+  - Push and PR runs use `latest`; a nightly `schedule` (02:00 UTC) uses `edge`; `workflow_dispatch` takes a `falkordb_image_tag` input
+  - A failed or cancelled nightly is reported via the SHA-pinned shared `FalkorDB/.github` `report-scheduled-failure.yml` workflow
 - Build and lint checks validate TypeScript compilation and code style
 - Docker images are automatically published to `falkordb/mcpserver`:
   - `edge` tag: published on every push to `main`

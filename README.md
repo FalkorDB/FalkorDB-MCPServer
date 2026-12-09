@@ -216,8 +216,11 @@ npm run dev
 # Development with TypeScript execution (faster startup)
 npm run dev:ts
 
-# Run tests
+# Run unit tests (FalkorDB is mocked)
 npm test
+
+# Run end-to-end integration tests (needs FalkorDB on FALKORDB_HOST:FALKORDB_PORT)
+npm run test:integration
 
 # Run tests in watch mode
 npm run test:watch
