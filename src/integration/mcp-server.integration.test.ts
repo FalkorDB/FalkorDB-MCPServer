@@ -27,6 +27,7 @@ const GRAPH = `mcp_it_${process.pid}_${Date.now()}`;
 describe('MCP server end to end against FalkorDB', () => {
   let client: Client;
   let stderr = '';
+  const extraGraphs = new Set<string>();
 
   async function callTool(name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
     return (await client.callTool({ name, arguments: args })) as ToolResult;
@@ -78,6 +79,10 @@ describe('MCP server end to end against FalkorDB', () => {
   afterAll(async () => {
     if (!client) return;
     try {
+      // Scratch graphs left behind by a failed test; errors for already-deleted ones are ignored.
+      for (const graphName of extraGraphs) {
+        await callTool('delete_graph', { graphName, confirmDelete: true }).catch(() => undefined);
+      }
       await callTool('delete_graph', { graphName: GRAPH, confirmDelete: true });
     } finally {
       await client.close();
@@ -170,6 +175,7 @@ describe('MCP server end to end against FalkorDB', () => {
 
   it('delete_graph removes the graph', async () => {
     const scratch = `${GRAPH}_scratch`;
+    extraGraphs.add(scratch);
     await callJson('query_graph', { graphName: scratch, query: 'CREATE (:Tmp)' });
     expect((await callTool('list_graphs')).content[0].text.split('\n')).toContain(scratch);
 
