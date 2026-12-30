@@ -61,7 +61,10 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x, 22.x, 24.x]
+        # A pull request tests Node.js 22 only, the leg branch protection
+        # requires (`Test & Build (22.x)`); pushes, the daily run and manual
+        # runs test 20, 22 and 24.
+        node-version: ${{ fromJSON(github.event_name == 'pull_request' && '["22.x"]' || '["20.x", "22.x", "24.x"]') }}
 
     steps:
     - name: Checkout code
@@ -89,7 +92,8 @@ jobs:
       run: npm run test:integration
       
     - name: Upload coverage to Codecov
-      if: matrix.node-version == '20.x'
+      # The 22.x leg, the one every event runs.
+      if: matrix.node-version == '22.x'
       uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
